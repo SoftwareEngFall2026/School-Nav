@@ -21,6 +21,99 @@ connections and reports unavailable; production has no proposed-route checkbox.
 The older raw graph remains available for analysis, but its 187 imported edges
 are not automatically treated as supported navigation.
 
+## Level 3 annotated hallway network
+
+`level3Hallways.ts` traces the green hallway lines from **Level 3 (9).pdf**
+using the existing 3600 × 2542 image coordinates. It supplies 19 internal
+waypoints and 24 passages, each stored as two directed pending connections.
+Green overlaps with red/orange outlines identify pod entrances. The legacy
+numbered graph and existing classroom markers remain separate and unchanged.
+
+`writtenConnections` includes these proposals. For a data-level preview:
+
+```ts
+findWrittenRoute('l3-science-west', 'l3-orange-se', { allowProposed: true })
+```
+
+The result follows hallway junctions and retains each segment's normalized
+`mapPath` polyline for future map drawing. Validation checks the map, floor,
+waypoint endpoints and bounded geometry. Default navigation excludes pending
+connections. Internal waypoints are hidden from destination menus; the UI does
+not yet draw these paths or offer hallway endpoints as destinations.
+
+`level3ClassroomAccess.ts` associates the original 32 mapped Level 3 rooms with
+appropriate hallway junctions, using the user's assumption that their doors open
+onto the green hallways. Each association supplies separate exit and entry
+connections. These are conceptual links: no exact doorway position or straight
+walking line from the room marker is asserted. Rooms without confirmed map
+positions remain unconnected.
+
+For example, in development enable **Show proposed routes**, select or type
+**W-307A → O-326**, and get directions. The same route is available through:
+
+```ts
+findWrittenRoute('w-307a', 'o-326', { allowProposed: true })
+```
+
+Access records retain explicit `assumedAccess` provenance and stay proposed,
+along with the hallway records; default approved navigation is unchanged.
+Stair-level transitions and final instruction wording remain outside this
+conceptual model. Distances and times remain absent; route selection currently
+counts segments, not physical metres.
+
+## Walking instructions
+
+`routeDirections.ts` formats the route returned by `findWrittenRoute`; it does
+not change the search, connections or route order. Consecutive unreviewed
+hallway polylines are joined and normalized coordinates are converted back to
+image pixels before calculating turns. With the image Y-axis pointing down,
+a positive signed angle is a right turn. Changes below 30 degrees and drawing
+jogs under 10 pixels are suppressed; 110-degree changes are sharp turns and
+150-degree reversals are U-turns. Reviewed instructions are reused verbatim.
+
+Only route-specific landmark metadata supplies landmark wording. The traced
+Orange staircase bypasses use one instruction to follow the hallway around
+the staircase instead of announcing each small bend. Orange entrance wording
+is directional. Room-center positions never determine turns or doorway sides.
+The route remains proposed, and the UI displays notes about assumed room
+access or missing walking geometry. Exact initial headings and final doorway
+approaches still need checking. Improve remaining routes by adding traced
+hallway geometry where absent and reviewing access and directional wording.
+
+## Revised Level 3 locations and staircases
+
+The current reference is **Level 3 (11).pdf**, with the same 3600 × 2542
+coordinate system. O-315–O-318 and O-320–O-323 now have orange-label map
+positions. Their existing IDs and categories are preserved; no new access
+connections are added automatically.
+
+**OSA/O-336** reuses `osa-corner` (legacy node 17) and **SLD/O-330** reuses
+`sld-pod` (legacy node 80). Each is one `area` with a representative position
+and a room-number alias. Internal rooms are not separate destinations. The
+repository has no boundary-polygon model, so the full outlines remain in the
+reference image/PDF. The representative points and outlines are not entrances.
+
+Purple outlines identify the **Red**, **Orange** and **Yellow** staircases.
+Their physical footprint markers are `staircase` locations, separate from
+hallway junctions. Entrances/landings remain under review; there are no new
+stair access or cross-floor connections. Green/Blue staircase identities are
+not established by purple outlines on this revision. Legacy hallway names and
+node numbers are not treated as staircase landing evidence.
+
+`schoolStaircases` provides shared identities; future `staircase-landing`
+locations carry `staircaseId`, their own stable ID and their own floor. Red's
+earlier confirmed served floors `[3, 2, 1]` are retained; Orange and Yellow are
+confirmed here only on Level 3. Connection validation checks identified stair
+travel against matching identities and confirmed served floors. The existing
+routing model already handles reviewed `stairs` transitions, so no second
+routing system is needed.
+
+For Level 2, provide staircase identities, floor-specific landing positions,
+which floors they actually serve, and hallway access paths. Level 3 landing
+entrances also need confirmation before either floor can be joined. Add
+separate directed stair records only after connectivity and wording are
+reviewed. No real Level 2 landings or transition records have been created.
+
 ## Review and expand
 
 Confirm the actual corridor sequence, door access, passage types and forward

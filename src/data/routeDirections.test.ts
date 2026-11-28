@@ -1,13 +1,13 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { findDirections, formatSeconds } from './routeDirections'
+import { findDirections, formatSeconds, generateWalkingInstructions } from './routeDirections'
 import { findWrittenRoute, writtenConnections } from './writtenRoutes'
 import type { WrittenConnection } from './writtenRoutes'
 import { findRoute } from './schoolLocations'
 
 // Synthetic approval exercises mechanics; real records remain pending.
-const fixtures: readonly WrittenConnection[] = writtenConnections.map((c, i) => ({
+const fixtures: readonly WrittenConnection[] = writtenConnections.filter(c => !c.mapPath && !c.assumedAccess).map((c, i) => ({
   ...c, kind: 'hallway', direction: `Fixture instruction ${i + 1}`,
   connectivityReviewed: true, instructionReviewed: true,
 }))
@@ -17,7 +17,7 @@ test('W-301 to W-303 is an ordered proposal, unavailable as approved navigation'
   const result = findDirections('w-301', 'w-303', { allowProposed: true })
   assert.ok(result.status === 'found' && result.verification === 'proposed')
   assert.deepEqual(result.connectionIds, ['w-301-to-w-302', 'w-302-to-w-303'])
-  assert.deepEqual(result.steps, writtenConnections.map(c => c.direction))
+  assert.deepEqual(result.steps, writtenConnections.filter(c => !c.mapPath && !c.assumedAccess).map(c => c.direction))
   assert.equal(result.totalSeconds, undefined)
   assert.ok(result.steps.every(step => !step.includes('Enter W-302')))
 })
@@ -134,4 +134,108 @@ test('legacy graph routing retains its classroom path and placeholder weights', 
   const route = findRoute('w-301', 'w-303')!
   assert.deepEqual(route.path, ['w-301', 'w-302', 'w-303'])
   assert.equal(route.totalSeconds, 10)
+})
+
+
+// Geometry fixtures use full-image pixels, then normalize exactly as the map does.
+function hallway(points: [number, number][], overrides: Partial<WrittenConnection> = {}): WrittenConnection {
+  return { id: 'geometry', from: 'a', to: 'b', kind: 'hallway',
+    mapPath: { mapId: 'level-3', points: points.map(([x, y]) => ({ x: x / 3600, y: y / 2542 })) },
+    ...overrides }
+}
+
+test('screen-coordinate turns use pixel aspect ratio and reverse left/right correctly', () => {
+  const points: [number, number][] = [[100, 100], [300, 100], [300, 300]]
+  assert.deepEqual(generateWalkingInstructions([hallway(points)]).steps, [
+    'Continue along the hallway.', 'Turn right and continue along the hallway.',
+  ])
+  assert.deepEqual(generateWalkingInstructions([hallway([...points].reverse())]).steps, [
+    'Continue along the hallway.', 'Turn left and continue along the hallway.',
+  ])
+  // 26.6 degrees in pixels, although normalized coordinates would exceed 30.
+  assert.deepEqual(generateWalkingInstructions([hallway([[100, 100], [200, 100], [300, 150]])]).steps,
+    ['Continue along the hallway.'])
+})
+
+test('straight hallway segments and tiny drawing jogs become one instruction', () => {
+  const result = generateWalkingInstructions([
+    hallway([[100, 100], [200, 100]], { from: 'a', to: 'b' }),
+    hallway([[200, 100], [200, 105], [300, 105]], { from: 'b', to: 'c' }),
+    hallway([[300, 105], [400, 105]], { from: 'c', to: 'd' }),
+  ])
+  assert.deepEqual(result.steps, ['Continue along the hallway.'])
+  assert.deepEqual(result.notes, [])
+})
+
+test('sharp changes and U-turns remain explicit actions', () => {
+  assert.match(generateWalkingInstructions([hallway([[100, 100], [300, 100], [200, 250]])]).steps[1], /sharply right/)
+  assert.match(generateWalkingInstructions([hallway([[100, 100], [300, 100], [100, 110]])]).steps[1], /U-turn/)
+})
+
+test('missing or discontinuous walking paths never acquire guessed turns', () => {
+  const missing = generateWalkingInstructions([hallway([], { mapPath: undefined })])
+  assert.deepEqual(missing.steps, ['Continue along the hallway.'])
+  assert.match(missing.notes[0], /coordinates are missing/)
+  const gap = generateWalkingInstructions([
+    hallway([[100, 100], [200, 100]], { from: 'a', to: 'b' }),
+    hallway([[400, 400], [400, 500]], { from: 'b', to: 'c' }),
+  ])
+  assert.ok(!gap.steps.some(step => /Turn/.test(step)))
+  assert.equal(gap.notes.length, 1)
+})
+
+test('reviewed instructions are reused, even when automatic geometry would suggest a turn', () => {
+  const result = generateWalkingInstructions([hallway([[100, 100], [300, 100], [300, 300]], {
+    instructionReviewed: true, direction: 'Use the reviewed passage beside reception.',
+  })])
+  assert.deepEqual(result.steps, ['Use the reviewed passage beside reception.'])
+})
+
+test('natural W-307A to O-326 instructions preserve the selected route and supported landmarks', () => {
+  const options = { allowProposed: true }
+  const route = findWrittenRoute('w-307a', 'o-326', options)!
+  const before = structuredClone(route)
+  const result = findDirections('w-307a', 'o-326', options)
+  assert.ok(result.status === 'found' && result.verification === 'proposed')
+  assert.deepEqual(result.connectionIds, route.connections.map(c => c.id))
+  assert.deepEqual(route, before)
+  assert.deepEqual(result.steps, [
+    'Leave W-307A and enter the hallway.',
+    'Continue along the hallway.',
+    'Turn left and continue along the hallway.',
+    'Turn right and continue along the hallway.',
+    'Turn right and continue along the hallway.',
+    'Follow the hallway around the Orange staircase.',
+    'Enter Orange Pod.',
+    'Turn right and continue along the hallway.',
+    'Turn left and continue along the hallway.',
+    'Continue along the hallway to O-326 and enter the room.',
+  ])
+  assert.ok(!result.steps.some(s => /bend|junction|l3-|southwest|southeast/.test(s)))
+  assert.match(result.notes![0], /starting direction.*doorway/)
+  assert.ok(!result.steps.some(s => /Red staircase|Learning Commons/.test(s)))
+  assert.ok(result.steps.length < route.connections.reduce((count, c) => count + (c.mapPath?.points.length ?? 1), 0))
+})
+
+test('reverse journeys recompute turns and reverse pod entrance wording', () => {
+  const forward = findDirections('w-307a', 'o-326', { allowProposed: true })
+  const reverse = findDirections('o-326', 'w-307a', { allowProposed: true })
+  assert.ok(forward.status === 'found' && reverse.status === 'found')
+  assert.equal(reverse.steps[0], 'Leave O-326 and enter the hallway.')
+  assert.ok(reverse.steps.includes('Leave Orange Pod.'))
+  assert.ok(!reverse.steps.includes('Enter Orange Pod.'))
+  assert.notDeepEqual(reverse.steps, [...forward.steps].reverse())
+  assert.equal(reverse.verification, 'proposed')
+})
+
+test('room access coordinates never determine an initial turn or a doorway side', () => {
+  const sameHall = findDirections('o-326', 'o-327', { allowProposed: true })
+  assert.ok(sameHall.status === 'found')
+  assert.deepEqual(sameHall.steps, [
+    'Leave O-326 and enter the hallway.',
+    'Continue along the hallway to O-327 and enter the room.',
+  ])
+  const scienceOnly = findDirections('w-307a', 'w-303', { allowProposed: true })
+  assert.ok(scienceOnly.status === 'found')
+  assert.ok(!scienceOnly.steps.some(s => /staircase|Orange Pod/.test(s)))
 })

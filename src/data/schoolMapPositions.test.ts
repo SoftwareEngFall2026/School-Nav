@@ -2,17 +2,22 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { floorMapSections, schoolFloorMaps, schoolLocations, validateGraph } from './schoolLocations'
+import { floorMapSections, schoolFloorMaps, schoolLocations, schoolStaircases, validateGraph } from './schoolLocations'
+import type { SchoolLocation } from './schoolLocations'
+import { findWrittenRoute, resolveRoomId, validateWrittenConnections, writtenConnections } from './writtenRoutes'
+import { level3ClassroomConnections } from './level3ClassroomAccess'
 
 const confirmedIds = [
-  'w-301', 'w-302', 'w-303', 'w-304', 'w-306', 'w-307', 'w-308', 'w-309',
+  'w-301', 'w-302', 'w-303', 'w-304', 'w-306', 'w-307', 'w-307a', 'w-308', 'w-309',
   'r-301', 'r-302', 'r-303', 'r-304', 'r-305', 'r-306',
   'o-303', 'o-304', 'o-305', 'o-306', 'o-307', 'o-308', 'o-309', 'o-311', 'o-312', 'o-313',
-  'o-319', 'o-343', 'o-344', 'o-345',
+  'o-315', 'o-316', 'o-317', 'o-318', 'o-320', 'o-321', 'o-322', 'o-323',
+  'osa-corner', 'sld-pod', 'red-staircase', 'orange-staircase', 'yellow-staircase',
+  'o-319', 'o-326', 'o-327', 'o-328', 'o-329', 'o-344', 'o-345',
 ]
 
 test('only visually confirmed Level 3 IDs receive bounded interior positions', () => {
-  const mapped = schoolLocations.filter(l => l.mapReference?.position)
+  const mapped = schoolLocations.filter(l => !l.isWaypoint && l.mapReference?.position)
   assert.deepEqual(mapped.map(l => l.id).sort(), [...confirmedIds].sort())
   for (const location of mapped) {
     const reference = location.mapReference!
@@ -40,7 +45,7 @@ test('user-corrected science W rooms and orange O rooms have separate confirmed 
     assert.equal(orange.podId, 'orange')
     assert.equal(white.podId, 'white')
     assert.notDeepEqual(orange.mapReference!.position, white.mapReference!.position)
-    assert.ok(white.mapReference!.positionDescription.includes('corrected to W by the user'))
+    assert.ok(white.mapReference!.positionDescription.includes('blue'))
     assert.ok(white.mapReference!.position!.x < orange.mapReference!.position!.x)
   }
 })
@@ -63,4 +68,96 @@ test('new annotated rooms have no invented graph nodes or subjects', () => {
   }
   assert.equal(schoolLocations.filter(l => l.nodeNumber !== undefined).length, 82)
   assert.deepEqual(validateGraph().unknownNodeReferences, [])
+})
+
+
+test('revised labels separate W-307A from W-307 and flag the superseded O-343 position', () => {
+  const room = (id: string) => schoolLocations.find(l => l.id === id)!
+  assert.deepEqual(room('w-307a').mapReference?.position, { x: 0.3431, y: 0.5350 })
+  assert.deepEqual(room('w-307').mapReference?.position, { x: 0.3500, y: 0.5665 })
+  assert.equal(room('w-307a').nodeNumber, undefined)
+  assert.equal(room('w-307').nodeNumber, 52)
+  assert.deepEqual(room('o-329').mapReference?.position, { x: 0.6014, y: 0.5822 })
+  assert.equal(room('o-343').mapReference?.roomIdentityConfirmed, false)
+  assert.equal(room('o-343').mapReference?.position, undefined)
+  assert.match(room('o-343').mapReference!.positionDescription, /Needs review/)
+  assert.ok(!floorMapSections.find(s => s.id === 'level-3')!.identifiedLocations.includes(room('o-343')))
+  for (const id of ['o-326', 'o-327', 'o-328', 'o-329']) {
+    assert.equal(room(id).nodeNumber, undefined)
+  }
+})
+
+test('south Orange Pod markers stay in their distinct annotated rooms', () => {
+  // Full-page pixel bounds visually checked against Level 3 (8).pdf.
+  for (const [id, left, right] of [
+    ['o-326', 2345, 2470], ['o-327', 2295, 2340], ['o-328', 2195, 2290],
+  ] as const) {
+    const position = schoolLocations.find(l => l.id === id)!.mapReference!.position!
+    assert.ok(position.x * 3600 > left && position.x * 3600 < right)
+    assert.ok(position.y * 2542 > 1620 && position.y * 2542 < 1700)
+  }
+})
+
+test('revised map source and blue science annotations retain White Pod identity', () => {
+  const map = schoolFloorMaps['level-3']
+  assert.equal(map.sourceFileName, 'Level 3 (11).pdf')
+  assert.equal(map.annotationColors.white, 'blue')
+  assert.equal(readFileSync(`public${map.sourceUrl}`).subarray(0, 5).toString(), '%PDF-')
+  for (const id of ['w-307', 'w-307a', 'w-308', 'w-309']) {
+    assert.equal(schoolLocations.find(l => l.id === id)!.podId, 'white')
+  }
+})
+
+
+test('large areas reuse graph identities and expose one room code each without internal destinations', () => {
+  for (const [id, number, code] of [['osa-corner', 17, 'O-336'], ['sld-pod', 80, 'O-330']] as const) {
+    const location = schoolLocations.find(l => l.id === id)!
+    assert.equal(location.nodeNumber, number)
+    assert.equal(location.type, 'area')
+    assert.equal(location.roomNumber, code)
+    assert.equal(resolveRoomId(code), id)
+    assert.equal(schoolLocations.filter(l => l.roomNumber === code).length, 1)
+    assert.match(location.mapReference!.positionDescription, /boundary is not an entrance/)
+    assert.ok(!level3ClassroomConnections.some(c => c.from === id || c.to === id))
+  }
+})
+
+test('purple footprints use staircase identities without inventing landings or travel edges', () => {
+  assert.deepEqual(schoolStaircases.map(s => s.id).sort(), ['orange-staircase', 'red-staircase', 'yellow-staircase'])
+  for (const staircase of schoolStaircases) {
+    const marker = schoolLocations.find(l => l.id === staircase.id)!
+    assert.equal(marker.type, 'staircase')
+    assert.equal(marker.staircaseId, staircase.id)
+    assert.equal(marker.floor, 3)
+    assert.equal(marker.nodeNumber, undefined)
+    assert.match(marker.mapReference!.positionDescription, /entrance need review/)
+    assert.ok(!writtenConnections.some(c => c.from === marker.id || c.to === marker.id))
+    assert.equal(findWrittenRoute('w-307a', marker.id, { allowProposed: true }), null)
+    assert.equal(findWrittenRoute(marker.id, 'mellon-library', { allowProposed: true }), null)
+  }
+  assert.deepEqual(schoolStaircases.find(s => s.id === 'red-staircase')!.confirmedServedFloors, [3, 2, 1])
+  for (const id of ['orange-staircase', 'yellow-staircase']) {
+    assert.deepEqual(schoolStaircases.find(s => s.id === id)!.confirmedServedFloors, [3])
+  }
+  assert.equal(schoolLocations.filter(l => l.type === 'staircase-landing').length, 0)
+})
+
+test('future stair landings reuse the existing connection model with identity and floor validation', () => {
+  // Synthetic fixtures only: no Level 2 landing is added to the real catalogue.
+  const landing = (id: string, floor: number): SchoolLocation => ({
+    id, floor, staircaseId: 'red-staircase', type: 'staircase-landing',
+    displayName: id, buildingId: 'main-school', isWaypoint: true,
+  })
+  const upper = landing('fixture-red-3', 3), lower = landing('fixture-red-2', 2)
+  const connection = { id: 'fixture-descent', from: upper.id, to: lower.id, kind: 'stairs' as const,
+    direction: 'Fixture: descend to Level 2.', connectivityReviewed: true, instructionReviewed: true }
+  assert.equal(validateWrittenConnections([connection], [upper, lower])[0].status, 'ready')
+  for (const bad of [
+    { ...lower, staircaseId: 'orange-staircase' as const },
+    { ...lower, floor: 0 }, { ...lower, floor: undefined },
+    { ...lower, staircaseId: undefined }, { ...lower, type: 'staircase' as const },
+  ]) assert.equal(validateWrittenConnections([connection], [upper, bad])[0].status, 'invalid')
+  const pending = validateWrittenConnections([{ ...connection, connectivityReviewed: false }], [upper, lower])[0]
+  assert.equal(pending.status, 'pending')
+  assert.equal(findWrittenRoute('w-307a', 'mellon-library', { allowProposed: true }), null)
 })

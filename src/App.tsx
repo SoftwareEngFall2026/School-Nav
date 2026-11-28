@@ -218,6 +218,7 @@ function App() {
                     passage types and instructions before following it. Intermediate rooms are checkpoints,
                     not instructions to enter classrooms.</p>
                 )}
+                {directions.notes?.map(note => <p key={note}>{note}</p>)}
                 <ol className="direction-steps">
                   {directions.steps.map((step, index) => (
                     <li key={index}>{step}</li>

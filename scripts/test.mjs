@@ -1,7 +1,7 @@
 import { build } from 'vite'
 
 // Bundle TypeScript tests in memory and execute with Node's built-in runner.
-for (const name of ['writtenRoutes', 'locationOptions', 'routeDirections', 'schoolMapPositions']) {
+for (const name of ['writtenRoutes', 'locationOptions', 'routeDirections', 'schoolMapPositions', 'level3Hallways', 'level3ClassroomAccess']) {
   const result = await build({
     configFile: false,
     logLevel: 'error',
