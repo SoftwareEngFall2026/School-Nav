@@ -300,12 +300,55 @@ export const schoolLocations: readonly SchoolLocation[] = [
       position: { x: 0.3431, y: 0.5350 },
     },
   },
-  // These destinations are confirmed, but their legacy graph nodes are unknown.
-  { id: 'w-310', displayName: 'W-310', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-310', podId: 'white', category: 'student-support' },
-  { id: 'w-311', displayName: 'W-311', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-311', podId: 'white', category: 'student-support' },
-  { id: 'w-312', displayName: 'W-312', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-312', podId: 'white', category: 'student-support' },
-  { id: 'w-313', displayName: 'W-313', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-313', podId: 'white', category: 'student-support' },
-  { id: 'w-314', displayName: 'W-314', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-314', podId: 'white', category: 'student-support' },
+  // Middle School student support rooms (user-confirmed): the outer row of five
+  // rooms north of the green science-ring corridor, outside the science pod.
+  // Numbered west to east (doors L7/D001–D005), continuing W-301→W-309 clockwise;
+  // the two larger west rooms are the SLD rooms. No legacy graph nodes.
+  {
+    id: 'w-310', displayName: 'Middle School SLD', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-310', podId: 'white', category: 'learning-support',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Room 1 of 5 (west to east, door L7/D001) in the outer row north of the green science-ring corridor; outside the science pod.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.3589, y: 0.3863 },
+    },
+  },
+  {
+    id: 'w-311', displayName: 'Middle School SLD', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'W-311', podId: 'white', category: 'learning-support',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Room 2 of 5 (west to east, door L7/D002) in the outer row north of the green science-ring corridor; outside the science pod.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.3739, y: 0.3863 },
+    },
+  },
+  {
+    id: 'w-312', displayName: 'High School Tech Office', type: 'office', buildingId: 'main-school', floor: 3, roomNumber: 'W-312', podId: 'white',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Room 3 of 5 (west to east, door L7/D003) in the outer row north of the green science-ring corridor; outside the science pod.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.3883, y: 0.3863 },
+    },
+  },
+  {
+    id: 'w-313', displayName: 'Middle School Counselor (Mr. Hosier)', type: 'office', buildingId: 'main-school', floor: 3, roomNumber: 'W-313', podId: 'white', category: 'student-support',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Room 4 of 5 (west to east, door L7/D004) in the outer row north of the green science-ring corridor; outside the science pod.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.4006, y: 0.3863 },
+    },
+  },
+  {
+    id: 'w-314', displayName: 'Head of Middle School Student Services', type: 'office', buildingId: 'main-school', floor: 3, roomNumber: 'W-314', podId: 'white', category: 'student-support',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Room 5 of 5 (west to east, door L7/D005) in the outer row north of the green science-ring corridor; outside the science pod.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.4128, y: 0.3863 },
+    },
+  },
 
   // Level-3 Orange Pod: different subjects occupy different sides of the pod.
   // Some room positions are now annotated; doorway and hallway connections remain unknown.
@@ -345,8 +388,26 @@ export const schoolLocations: readonly SchoolLocation[] = [
       position: { x: 0.6750, y: 0.5862 },
     },
   },
-  { id: 'o-324', displayName: 'O-324', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-324', podId: 'orange', category: 'english' },
-  { id: 'o-325', displayName: 'O-325', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-325', podId: 'orange', category: 'english' },
+  // User: O-324 is an English department room (the other is O-327), closest to O-327.
+  {
+    id: 'o-324', displayName: 'English Department Room', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'O-324', podId: 'orange', category: 'english',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Small room (door L2/D045) in the strip between the south green corridor and O-328/O-327, nearest O-327; matched to the user description. Representative interior only.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.6278, y: 0.6243 },
+    },
+  },
+  // User: O-325/A is the SLD testing room, just outside the High School SLD pod.
+  {
+    id: 'o-325', displayName: 'SLD Testing Room', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'O-325A', podId: 'orange', category: 'learning-support',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Room (door L2/D050) immediately north of the SLD/O-330 outline, between it and the south green corridor; matched to the user description. Representative interior only.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.6019, y: 0.6243 },
+    },
+  },
   {
     id: 'o-326', displayName: 'O-326', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-326', podId: 'orange', category: 'english',
     mapReference: {
@@ -357,7 +418,7 @@ export const schoolLocations: readonly SchoolLocation[] = [
     },
   },
   {
-    id: 'o-327', displayName: 'O-327', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-327', podId: 'orange', category: 'english',
+    id: 'o-327', displayName: 'English Department Room', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'O-327', podId: 'orange', category: 'english',
     mapReference: {
       mapId: 'level-3',
       positionDescription: 'Narrow south perimeter room between O-326 and O-328; identified from the prominent orange annotation on page 1.',
@@ -392,7 +453,16 @@ export const schoolLocations: readonly SchoolLocation[] = [
       position: { x: 0.5944, y: 0.5429 },
     },
   },
-  { id: 'o-348', displayName: 'O-348', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-348', podId: 'orange', category: 'health' },
+  // User: right across the hallway from O-325A.
+  {
+    id: 'o-348', displayName: 'O-348', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-348', podId: 'orange', category: 'health',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Small room (door L2/D055) at the southwest corner of the inner Orange block, below O-343 and west of O-329, across the south corridor from O-325A; matched to the user description. Representative interior only.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.5861, y: 0.5921 },
+    },
+  },
   {
     id: 'o-303', displayName: 'O-303', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-303', podId: 'orange', category: 'languages',
     mapReference: {
@@ -466,7 +536,7 @@ export const schoolLocations: readonly SchoolLocation[] = [
     },
   },
   {
-    id: 'o-312', displayName: 'O-312', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-312', podId: 'orange', category: 'social-studies',
+    id: 'o-312', displayName: 'Social Studies Department Room', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'O-312', podId: 'orange', category: 'social-studies',
     mapReference: {
       mapId: 'level-3',
       positionDescription: 'Narrow north perimeter room immediately west of O-313; identified from the large bold annotation on page 1.',
@@ -483,7 +553,16 @@ export const schoolLocations: readonly SchoolLocation[] = [
       position: { x: 0.6681, y: 0.3698 },
     },
   },
-  { id: 'o-314', displayName: 'O-314', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-314', podId: 'orange', category: 'social-studies' },
+  // User: the other Social Studies department room, next to O-311, O-312 and O-313.
+  {
+    id: 'o-314', displayName: 'Social Studies Department Room', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'O-314', podId: 'orange', category: 'social-studies',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Small room (door L2/D033) in the strip between O-311/O-312 and the north green corridor, beside O-313; matched to the user description. Representative interior only.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.6278, y: 0.3922 },
+    },
+  },
   {
     id: 'o-315', displayName: 'O-315', type: 'classroom', buildingId: 'main-school', floor: 3, roomNumber: 'O-315', podId: 'orange', category: 'social-studies',
     mapReference: {
@@ -532,11 +611,13 @@ export const schoolLocations: readonly SchoolLocation[] = [
     },
   },
   {
-    id: 'o-343', displayName: 'O-343', type: 'room', buildingId: 'main-school', floor: 3, roomNumber: 'O-343', podId: 'orange',
+    // User: Mrs. Jackson's (High School Counselor) office, right across from OSA.
+    id: 'o-343', displayName: 'High School Counselor (Mrs. Jackson)', type: 'office', buildingId: 'main-school', floor: 3, roomNumber: 'O-343', podId: 'orange', category: 'student-support',
     mapReference: {
       mapId: 'level-3',
-      positionDescription: 'Needs review: the previous O-343 room is labeled O-329 in Level 3 (8).pdf. O-343 is retained, but its current physical position is unknown.',
-      roomIdentityConfirmed: false,
+      positionDescription: 'Small office (door L2/D064) immediately west of O-329, directly across the west Orange corridor from OSA; matched to the user description. Representative interior only.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.5861, y: 0.5685 },
     },
   },
   {
@@ -605,7 +686,15 @@ export const schoolLocations: readonly SchoolLocation[] = [
     },
   },
   // Area-level destination only; individual Yellow Pod classrooms are out of scope.
-  { id: 'middle-school-languages', displayName: 'Middle School Languages', type: 'area', buildingId: 'main-school', floor: 3, podId: 'yellow', category: 'languages' },
+  {
+    id: 'middle-school-languages', displayName: 'Middle School Languages', type: 'area', buildingId: 'main-school', floor: 3, podId: 'yellow', category: 'languages',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'User confirmed the Middle School Language rooms surround the Yellow staircase: the MS Language 1–6 hexagons and Languages minilab. Representative interior only; individual rooms are not separate destinations.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.4736, y: 0.5980 },
+    },
+  },
 
   // Other classrooms and labs
   { id: 'grade-1', nodeNumber: 67, displayName: 'Grade 1', type: 'classroom', buildingId: 'main-school' },
@@ -663,7 +752,16 @@ export const schoolLocations: readonly SchoolLocation[] = [
   { id: 'boardroom-library', nodeNumber: 63, displayName: 'Boardroom Library', type: 'library', buildingId: 'main-school' },
 
   // Offices
-  { id: 'high-school-office', displayName: 'High School Office', type: 'office', buildingId: 'main-school', floor: 3, podId: 'orange' },
+  // User: on Level 3 beside the Orange staircase (Bottom O to Top O); nearest pod is Red/Math.
+  {
+    id: 'high-school-office', displayName: 'High School Office', type: 'office', buildingId: 'main-school', floor: 3, podId: 'red',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Block immediately east of the Orange staircase between R-305 and O-305 (labelled "HS Maths" on the 2010 drawing), matched to the user description. Representative interior only; exact office boundary needs confirmation.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.5389, y: 0.4819 },
+    },
+  },
   { id: 'nurses-office', nodeNumber: 21, displayName: "Nurse's Office", type: 'office', buildingId: 'main-school' },
   { id: 'ls-reception', nodeNumber: 27, displayName: 'LS Reception', type: 'office', buildingId: 'main-school' },
   { id: 'joe-harris-office', nodeNumber: 60, displayName: "Joe Harris's Office", type: 'office', buildingId: 'main-school' },

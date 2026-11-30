@@ -9,10 +9,11 @@ import { level3ClassroomConnections } from './level3ClassroomAccess'
 
 const confirmedIds = [
   'w-301', 'w-302', 'w-303', 'w-304', 'w-306', 'w-307', 'w-307a', 'w-308', 'w-309',
+  'w-310', 'w-311', 'w-312', 'w-313', 'w-314',
   'r-301', 'r-302', 'r-303', 'r-304', 'r-305', 'r-306',
-  'o-303', 'o-304', 'o-305', 'o-306', 'o-307', 'o-308', 'o-309', 'o-311', 'o-312', 'o-313',
+  'o-303', 'o-304', 'o-305', 'o-306', 'o-307', 'o-308', 'o-309', 'o-311', 'o-312', 'o-313', 'o-314', 'o-324', 'o-325', 'o-348',
   'o-315', 'o-316', 'o-317', 'o-318', 'o-320', 'o-321', 'o-322', 'o-323',
-  'osa-corner', 'sld-pod', 'learning-commons', 'red-staircase', 'orange-staircase', 'yellow-staircase',
+  'o-343', 'osa-corner', 'sld-pod', 'learning-commons', 'high-school-office', 'middle-school-languages', 'red-staircase', 'orange-staircase', 'yellow-staircase',
   'o-319', 'o-326', 'o-327', 'o-328', 'o-329', 'o-344', 'o-345',
 ]
 
@@ -59,7 +60,7 @@ test('retained PNG matches the declared full-page coordinate reference', () => {
 })
 
 test('new annotated rooms have no invented graph nodes or subjects', () => {
-  for (const id of ['o-319', 'o-343', 'o-344']) {
+  for (const id of ['o-319', 'o-344']) {
     const room = schoolLocations.find(l => l.id === id)!
     assert.equal(room.floor, 3)
     assert.equal(room.podId, 'orange')
@@ -71,17 +72,23 @@ test('new annotated rooms have no invented graph nodes or subjects', () => {
 })
 
 
-test('revised labels separate W-307A from W-307 and flag the superseded O-343 position', () => {
+test('revised labels separate W-307A from W-307; O-343 is the counselor office across from OSA', () => {
   const room = (id: string) => schoolLocations.find(l => l.id === id)!
   assert.deepEqual(room('w-307a').mapReference?.position, { x: 0.3431, y: 0.5350 })
   assert.deepEqual(room('w-307').mapReference?.position, { x: 0.3500, y: 0.5665 })
   assert.equal(room('w-307a').nodeNumber, undefined)
   assert.equal(room('w-307').nodeNumber, 52)
   assert.deepEqual(room('o-329').mapReference?.position, { x: 0.6014, y: 0.5822 })
-  assert.equal(room('o-343').mapReference?.roomIdentityConfirmed, false)
-  assert.equal(room('o-343').mapReference?.position, undefined)
-  assert.match(room('o-343').mapReference!.positionDescription, /Needs review/)
-  assert.ok(!floorMapSections.find(s => s.id === 'level-3')!.identifiedLocations.includes(room('o-343')))
+  const counselor = room('o-343')
+  assert.equal(counselor.roomNumber, 'O-343')
+  assert.equal(resolveRoomId('O-343'), 'o-343')
+  assert.equal(counselor.nodeNumber, undefined)
+  assert.equal(counselor.category, 'student-support')
+  assert.notDeepEqual(counselor.mapReference?.position, room('o-329').mapReference?.position)
+  // West of the corridor is OSA; O-343 sits just east of it, beside O-329.
+  assert.ok(counselor.mapReference!.position!.x > room('osa-corner').mapReference!.position!.x)
+  assert.ok(counselor.mapReference!.position!.x < room('o-329').mapReference!.position!.x)
+  assert.ok(floorMapSections.find(s => s.id === 'level-3')!.identifiedLocations.includes(counselor))
   for (const id of ['o-326', 'o-327', 'o-328', 'o-329']) {
     assert.equal(room(id).nodeNumber, undefined)
   }
