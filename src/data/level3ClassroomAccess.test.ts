@@ -8,17 +8,12 @@ import { findDirections } from './routeDirections'
 
 const preview = { allowProposed: true }
 
-test('existing conceptual access stays intact while newly mapped rooms receive no automatic links', () => {
-  const mapped = schoolLocations.filter(l => l.floor === 3 && l.roomNumber
+test('every positioned Level 3 destination has explicit conceptual hallway access', () => {
+  const mapped = schoolLocations.filter(l => l.floor === 3 && !l.isWaypoint && l.type !== 'staircase'
     && l.mapReference?.roomIdentityConfirmed && l.mapReference.position)
-  const newIds = ['o-315', 'o-316', 'o-317', 'o-318', 'o-320', 'o-321', 'o-322', 'o-323', 'osa-corner', 'sld-pod']
-  assert.deepEqual(level3ClassroomAccess.map(([id]) => id).sort(), mapped.filter(l => !newIds.includes(l.id)).map(l => l.id).sort())
-  for (const id of newIds) {
-    assert.ok(mapped.some(l => l.id === id))
-    assert.ok(!level3ClassroomConnections.some(c => c.from === id || c.to === id))
-    assert.equal(findWrittenRoute(id, 'w-307a', preview), null)
-  }
-  assert.equal(level3ClassroomConnections.length, 64)
+  assert.deepEqual(level3ClassroomAccess.map(([id]) => id).sort(), mapped.map(l => l.id).sort())
+  assert.equal(level3ClassroomConnections.length, mapped.length * 2)
+  assert.equal(level3ClassroomConnections.length, 86)
   assert.equal(new Set(writtenConnections.map(c => c.id)).size, writtenConnections.length)
   for (const result of validateWrittenConnections(level3ClassroomConnections)) {
     assert.equal(result.status, 'pending', JSON.stringify(result.errors))
@@ -27,6 +22,25 @@ test('existing conceptual access stays intact while newly mapped rooms receive n
     assert.equal(result.connection.durationSeconds, undefined)
     assert.equal(result.connection.distanceMeters, undefined)
   }
+})
+
+test('east Orange Pod rooms, OSA, SLD and Learning Commons join the proposed network', () => {
+  for (const [from, to, via] of [
+    ['o-317', 'w-307a', 'l3-orange-entry'], ['osa-corner', 'r-301', 'l3-orange-sw'],
+    ['learning-commons', 'o-323', 'l3-science-sw'], ['sld-pod', 'learning-commons', 'l3-orange-entry'],
+  ] as const) {
+    const route = findWrittenRoute(from, to, preview)!
+    assert.ok(route, `${from} -> ${to}`)
+    assert.equal(route.verification, 'proposed')
+    assert.ok(route.path.includes(via))
+    assert.equal(findWrittenRoute(from, to), null)
+  }
+  const directions = findDirections('learning-commons', 'w-301', preview)
+  assert.ok(directions.status === 'found')
+  assert.match(directions.steps[0], /Leave Learning Commons/)
+  const osa = findDirections('osa-corner', 'o-326', preview)
+  assert.ok(osa.status === 'found')
+  assert.match(osa.steps[0], /Leave O-336/)
 })
 
 test('all previously supported classroom pairs retain conceptual routes in both directions', () => {
@@ -59,7 +73,7 @@ test('cross-pod journeys use the hallway network and appear as proposed directio
 })
 
 test('unpositioned rooms and other floors remain outside the conceptual access model', () => {
-  for (const id of ['o-343', 'o-320', 'w-310', 'mellon-library']) {
+  for (const id of ['o-343', 'o-324', 'w-310', 'mellon-library']) {
     assert.equal(findWrittenRoute(id, 'o-326', preview), null)
   }
   const connection = level3ClassroomConnections[0]

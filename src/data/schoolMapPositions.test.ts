@@ -12,7 +12,7 @@ const confirmedIds = [
   'r-301', 'r-302', 'r-303', 'r-304', 'r-305', 'r-306',
   'o-303', 'o-304', 'o-305', 'o-306', 'o-307', 'o-308', 'o-309', 'o-311', 'o-312', 'o-313',
   'o-315', 'o-316', 'o-317', 'o-318', 'o-320', 'o-321', 'o-322', 'o-323',
-  'osa-corner', 'sld-pod', 'red-staircase', 'orange-staircase', 'yellow-staircase',
+  'osa-corner', 'sld-pod', 'learning-commons', 'red-staircase', 'orange-staircase', 'yellow-staircase',
   'o-319', 'o-326', 'o-327', 'o-328', 'o-329', 'o-344', 'o-345',
 ]
 
@@ -118,7 +118,9 @@ test('large areas reuse graph identities and expose one room code each without i
     assert.equal(resolveRoomId(code), id)
     assert.equal(schoolLocations.filter(l => l.roomNumber === code).length, 1)
     assert.match(location.mapReference!.positionDescription, /boundary is not an entrance/)
-    assert.ok(!level3ClassroomConnections.some(c => c.from === id || c.to === id))
+    // One representative access link each; internal rooms stay non-destinations.
+    assert.deepEqual(level3ClassroomConnections.filter(c => c.from === id || c.to === id).map(c => c.id).sort(),
+      [`${id}-to-hallway`, `hallway-to-${id}`].sort())
   }
 })
 

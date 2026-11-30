@@ -618,7 +618,15 @@ export const schoolLocations: readonly SchoolLocation[] = [
   { id: 'mill', nodeNumber: 55, displayName: 'Mill', type: 'room', buildingId: 'main-school', floor: 2 },
 
   // Department corners and common spaces
-  { id: 'learning-commons', nodeNumber: 13, displayName: 'Learning Commons', type: 'learning-commons', buildingId: 'main-school', floor: 3, podId: 'white' },
+  {
+    id: 'learning-commons', nodeNumber: 13, displayName: 'Learning Commons', type: 'learning-commons', buildingId: 'main-school', floor: 3, podId: 'white',
+    mapReference: {
+      mapId: 'level-3',
+      positionDescription: 'Open area below the south green science corridor, west of W-304; identified from the blue "Learning Commons" annotation. Representative interior only; not an entrance.',
+      roomIdentityConfirmed: true,
+      position: { x: 0.3667, y: 0.6255 },
+    },
+  },
   { id: 'hs-print-room', nodeNumber: 16, displayName: 'HS Print Room', type: 'room', buildingId: 'main-school' },
   {
     id: 'osa-corner', nodeNumber: 17, displayName: 'Office for Student Advising (OSA)', type: 'area', buildingId: 'main-school', floor: 3, podId: 'orange', roomNumber: 'O-336',

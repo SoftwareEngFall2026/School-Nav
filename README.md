@@ -41,9 +41,11 @@ waypoint endpoints and bounded geometry. Default navigation excludes pending
 connections. Internal waypoints are hidden from destination menus; the UI does
 not yet draw these paths or offer hallway endpoints as destinations.
 
-`level3ClassroomAccess.ts` associates the original 32 mapped Level 3 rooms with
-appropriate hallway junctions, using the user's assumption that their doors open
-onto the green hallways. Each association supplies separate exit and entry
+`level3ClassroomAccess.ts` associates all 43 positioned Level 3 destinations
+(the original 32 rooms, O-315–O-318, O-320–O-323, OSA/O-336, SLD/O-330 and the
+Learning Commons) with appropriate hallway junctions, using the user's
+assumption that their doors open onto the green hallways. Later additions use
+the same nearest-corridor rule, mirroring the west-side Orange Pod assignments. Each association supplies separate exit and entry
 connections. These are conceptual links: no exact doorway position or straight
 walking line from the room marker is asserted. Rooms without confirmed map
 positions remain unconnected.
@@ -60,6 +62,15 @@ along with the hallway records; default approved navigation is unchanged.
 Stair-level transitions and final instruction wording remain outside this
 conceptual model. Distances and times remain absent; route selection currently
 counts segments, not physical metres.
+
+## Other proposed connections
+
+Mill ↔ Robotics Room uses listed graph adjacency (nodes 55–58); both are
+confirmed on Level 2, so it is a proposed same-floor route in each direction.
+Other listed legacy room-to-room pairs on Level 3 (W-303–W-304, W-306–W-309,
+OSA–SLD, Learning Commons–W rooms) are deliberately not added: every endpoint
+is already reachable through the hallway network, and fewer-hop legacy shortcuts
+would replace turn-by-turn hallway directions with unverified text segments.
 
 ## Walking instructions
 
@@ -84,14 +95,17 @@ hallway geometry where absent and reviewing access and directional wording.
 
 The current reference is **Level 3 (11).pdf**, with the same 3600 × 2542
 coordinate system. O-315–O-318 and O-320–O-323 now have orange-label map
-positions. Their existing IDs and categories are preserved; no new access
-connections are added automatically.
+positions. Their existing IDs and categories are preserved; each now has an
+explicit, proposed access assignment in `level3ClassroomAccess.ts`.
 
 **OSA/O-336** reuses `osa-corner` (legacy node 17) and **SLD/O-330** reuses
 `sld-pod` (legacy node 80). Each is one `area` with a representative position
 and a room-number alias. Internal rooms are not separate destinations. The
 repository has no boundary-polygon model, so the full outlines remain in the
-reference image/PDF. The representative points and outlines are not entrances.
+reference image/PDF. The representative points and outlines are not entrances;
+each area has one conceptual access link to the nearest Orange corridor junction.
+The Learning Commons has a representative position from its blue label and is
+the only access endpoint without a room number.
 
 Purple outlines identify the **Red**, **Orange** and **Yellow** staircases.
 Their physical footprint markers are `staircase` locations, separate from

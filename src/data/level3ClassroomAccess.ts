@@ -22,11 +22,21 @@ export const level3ClassroomAccess = [
   ['o-327', 'l3-orange-se'], ['o-328', 'l3-orange-sw'],
   ['o-329', 'l3-orange-sw'], ['o-344', 'l3-orange-west'],
   ['o-345', 'l3-orange-west'],
+  // Added from Level 3 (11).pdf by the same nearest-corridor rule, mirroring
+  // the west-side assignments (O-304/O-345/O-329 ↔ O-317/O-320/O-321).
+  ['o-315', 'l3-orange-ne'], ['o-316', 'l3-orange-east'],
+  ['o-317', 'l3-orange-east'], ['o-318', 'l3-orange-east'],
+  ['o-320', 'l3-orange-east'], ['o-321', 'l3-orange-se'],
+  ['o-322', 'l3-orange-east'], ['o-323', 'l3-orange-se'],
+  ['osa-corner', 'l3-orange-sw'], ['sld-pod', 'l3-orange-sw'],
+  // Open area directly below the south science corridor.
+  ['learning-commons', 'l3-science-sw'],
 ] as const
 
 export const level3ClassroomConnections: readonly WrittenConnection[] = level3ClassroomAccess.flatMap(([roomId, hallwayId]) => {
   const room = schoolLocations.find(l => l.id === roomId)!
   const hallway = schoolLocations.find(l => l.id === hallwayId)!
+  const name = room.roomNumber ?? room.displayName
   const shared = {
     kind: 'doorway' as const,
     assumedAccess: { roomId, hallwayId, basis: 'user-authorized' as const },
@@ -36,8 +46,8 @@ export const level3ClassroomConnections: readonly WrittenConnection[] = level3Cl
   }
   return [
     { ...shared, id: `${roomId}-to-hallway`, from: roomId, to: hallwayId,
-      direction: `Leave ${room.roomNumber} and join the hallway toward ${hallway.displayName}.` },
+      direction: `Leave ${name} and join the hallway toward ${hallway.displayName}.` },
     { ...shared, id: `hallway-to-${roomId}`, from: hallwayId, to: roomId,
-      direction: `From ${hallway.displayName}, follow the hallway to ${room.roomNumber} and enter the room.` },
+      direction: `From ${hallway.displayName}, follow the hallway to ${name} and enter the room.` },
   ]
 })

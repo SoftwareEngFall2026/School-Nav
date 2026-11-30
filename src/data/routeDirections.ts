@@ -50,7 +50,7 @@ export function generateWalkingInstructions(connections: readonly WrittenConnect
     }
     if (connection.assumedAccess) {
       const room = schoolLocations.find(l => l.id === connection.assumedAccess!.roomId)
-      const name = room?.roomNumber ?? 'the room'
+      const name = room?.roomNumber ?? room?.displayName ?? 'the room'
       steps.push(connection.from === room?.id
         ? `Leave ${name} and enter the hallway.`
         : `Continue along the hallway to ${name} and enter the room.`)

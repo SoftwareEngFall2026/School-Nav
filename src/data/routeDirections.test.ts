@@ -7,7 +7,9 @@ import type { WrittenConnection } from './writtenRoutes'
 import { findRoute } from './schoolLocations'
 
 // Synthetic approval exercises mechanics; real records remain pending.
-const fixtures: readonly WrittenConnection[] = writtenConnections.filter(c => !c.mapPath && !c.assumedAccess).map((c, i) => ({
+// The original W-301 → W-302 → W-303 legacy proposals.
+const legacyW = writtenConnections.filter(c => ['w-301-to-w-302', 'w-302-to-w-303'].includes(c.id))
+const fixtures: readonly WrittenConnection[] = legacyW.map((c, i) => ({
   ...c, kind: 'hallway', direction: `Fixture instruction ${i + 1}`,
   connectivityReviewed: true, instructionReviewed: true,
 }))
@@ -17,9 +19,20 @@ test('W-301 to W-303 is an ordered proposal, unavailable as approved navigation'
   const result = findDirections('w-301', 'w-303', { allowProposed: true })
   assert.ok(result.status === 'found' && result.verification === 'proposed')
   assert.deepEqual(result.connectionIds, ['w-301-to-w-302', 'w-302-to-w-303'])
-  assert.deepEqual(result.steps, writtenConnections.filter(c => !c.mapPath && !c.assumedAccess).map(c => c.direction))
+  assert.deepEqual(result.steps, legacyW.map(c => c.direction))
   assert.equal(result.totalSeconds, undefined)
   assert.ok(result.steps.every(step => !step.includes('Enter W-302')))
+})
+
+test('listed Level 2 adjacency gives Mill and Robotics Room proposed routes both ways', () => {
+  for (const [from, to] of [['mill', 'robotics-room'], ['robotics-room', 'mill']]) {
+    assert.deepEqual(findDirections(from, to), { status: 'no-route' })
+    const result = findDirections(from, to, { allowProposed: true })
+    assert.ok(result.status === 'found' && result.verification === 'proposed')
+    assert.deepEqual(result.connectionIds, [`${from}-to-${to}`])
+  }
+  // Floor 2 is not joined to Level 3 without a reviewed stair record.
+  assert.equal(findWrittenRoute('mill', 'w-301', { allowProposed: true }), null)
 })
 
 test('approved records route in travel order, not input order', () => {

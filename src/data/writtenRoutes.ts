@@ -156,7 +156,8 @@ export function validateWrittenConnections(
       const room = locations.find(l => l.id === access?.roomId)
       const hallway = locations.find(l => l.id === access?.hallwayId)
       if (!access || access.basis !== 'user-authorized' || connection.kind !== 'doorway'
-        || !room?.roomNumber || room.isWaypoint || room.floor !== 3
+        // Learning Commons is a named open area without a room number.
+        || !(room?.roomNumber || room?.type === 'learning-commons') || room.isWaypoint || room.floor !== 3
         || !room.mapReference?.roomIdentityConfirmed || !room.mapReference.position
         || room.mapReference.mapId !== 'level-3'
         || !hallway?.isWaypoint || hallway.type !== 'hallway' || hallway.floor !== room.floor
@@ -228,6 +229,21 @@ export const writtenConnections: readonly WrittenConnection[] = [
     direction: 'Proposed segment: W-302 → W-303. Verify the corridor path and destination doorway.',
     connectivityReviewed: false, instructionReviewed: false,
     sourceReference: 'schoolGraph.json: nodes 48 and 49',
+    reviewNote: 'Listed graph adjacency only; physical travel, passage type and wording await confirmation.',
+  },
+  // Listed graph adjacency 55–58; both endpoints are confirmed on Level 2.
+  {
+    id: 'mill-to-robotics-room', from: 'mill', to: 'robotics-room',
+    direction: 'Proposed segment: Mill → Robotics Room. Verify the corridor path and destination doorway.',
+    connectivityReviewed: false, instructionReviewed: false,
+    sourceReference: 'schoolGraph.json: nodes 55 and 58',
+    reviewNote: 'Listed graph adjacency only; physical travel, passage type and wording await confirmation.',
+  },
+  {
+    id: 'robotics-room-to-mill', from: 'robotics-room', to: 'mill',
+    direction: 'Proposed segment: Robotics Room → Mill. Verify the corridor path and destination doorway.',
+    connectivityReviewed: false, instructionReviewed: false,
+    sourceReference: 'schoolGraph.json: nodes 58 and 55',
     reviewNote: 'Listed graph adjacency only; physical travel, passage type and wording await confirmation.',
   },
   ...level3HallwayConnections,
