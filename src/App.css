@@ -73,6 +73,20 @@
   line-height: 1.5;
 }
 
+.preview-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.preview-option input {
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
 .direction-steps {
   margin: 20px 0 0;
   padding-left: 24px;
@@ -142,7 +156,7 @@
 .pod-red { border-left-color: #b72f40; background: #fff0f2; }
 .pod-orange { border-left-color: #c35b0c; background: #fff3e8; }
 .pod-yellow { border-left-color: #a17b00; background: #fffbe4; }
-.pod-white { border-left-color: #8795a6; background: #fff; }
+.pod-white { border-left-color: #245dcc; background: #eef4ff; }
 
 .location-hint {
   margin: 0;

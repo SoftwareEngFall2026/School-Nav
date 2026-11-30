@@ -1,5 +1,7 @@
-import { schoolLocations } from './schoolLocations'
-import type { SchoolEdgeKind, SchoolLocation } from './schoolLocations'
+import { level3ClassroomConnections } from './level3ClassroomAccess'
+import { level3HallwayConnections } from './level3Hallways'
+import { findConnectionPath, schoolEdges, schoolLocations, schoolFloorMaps, schoolStaircases } from './schoolLocations'
+import type { FloorMapId, SchoolEdgeKind, SchoolLocation } from './schoolLocations'
 
 /** One directed connection between destinations or internal navigation points. */
 export interface WrittenConnection {
@@ -19,6 +21,12 @@ export interface WrittenConnection {
   connectivityReviewed?: boolean
   /** Separate wording review; absent or false means the instruction is unconfirmed. */
   instructionReviewed?: boolean
+  /** Traced hallway geometry; supports proposed previews, never automatic approval. */
+  mapPath?: { mapId: FloorMapId; points: readonly { x: number; y: number }[] }
+  /** User-authorized conceptual room access; no exact door geometry is asserted. */
+  assumedAccess?: { roomId: string; hallwayId: string; basis: 'user-authorized' }
+  /** Route-specific landmark wording supported by the traced passage. */
+  landmarkInstruction?: string
   sourceReference?: string
   reviewNote?: string
 }
@@ -118,6 +126,68 @@ export function validateWrittenConnections(
       }
     }
 
+    if (connection.mapPath !== undefined) {
+      const trace = connection.mapPath
+      const map = trace && schoolFloorMaps[trace.mapId]
+      const endpoints = [connection.from, connection.to].map(id => locations.find(l => l.id === id))
+      const validPoint = (p: { x: number; y: number }) => p && Number.isFinite(p.x)
+        && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
+      if (!map || connection.kind !== 'hallway' || endpoints.some(l => !l?.isWaypoint
+        || l.type !== 'hallway' || l.floor !== map.floor || l.buildingId !== endpoints[0]?.buildingId
+        || l.mapReference?.mapId !== trace.mapId || !l.mapReference.position)) {
+        errors.push('Map paths require hallway waypoints on the same floor map and building.')
+      }
+      if (!trace || !Array.isArray(trace.points) || trace.points.length < 2
+        || !trace.points.every(validPoint)) {
+        errors.push('Map path must contain at least two bounded normalized points.')
+      } else {
+        for (const [i, point] of [trace.points[0], trace.points[trace.points.length - 1]].entries()) {
+          const position = endpoints[i]?.mapReference?.position
+          if (!position || Math.abs(position.x - point.x) > 0.000001
+            || Math.abs(position.y - point.y) > 0.000001) {
+            errors.push('Map path endpoints must match their hallway waypoint positions.')
+          }
+        }
+      }
+    }
+
+    if (connection.assumedAccess !== undefined) {
+      const access = connection.assumedAccess
+      const room = locations.find(l => l.id === access?.roomId)
+      const hallway = locations.find(l => l.id === access?.hallwayId)
+      if (!access || access.basis !== 'user-authorized' || connection.kind !== 'doorway'
+        // Learning Commons is a named open area without a room number.
+        || !(room?.roomNumber || room?.type === 'learning-commons') || room.isWaypoint || room.floor !== 3
+        || !room.mapReference?.roomIdentityConfirmed || !room.mapReference.position
+        || room.mapReference.mapId !== 'level-3'
+        || !hallway?.isWaypoint || hallway.type !== 'hallway' || hallway.floor !== room.floor
+        || hallway.buildingId !== room.buildingId || hallway.mapReference?.mapId !== 'level-3'
+        || !hallway.mapReference.position
+        || !((connection.from === room.id && connection.to === hallway.id)
+          || (connection.from === hallway.id && connection.to === room.id))) {
+        errors.push('Assumed access must connect a mapped Level 3 room to its declared hallway waypoint.')
+      }
+    }
+
+    const endpoints = [connection.from, connection.to].map(id => locations.find(l => l.id === id))
+    for (const endpoint of endpoints) {
+      if (endpoint?.type !== 'staircase-landing') continue
+      const staircase = schoolStaircases.find(s => s.id === endpoint.staircaseId)
+      if (!staircase || endpoint.floor === undefined || endpoint.buildingId !== staircase.buildingId
+        || !(staircase.confirmedServedFloors as readonly number[]).includes(endpoint.floor)) {
+        errors.push('A staircase landing needs a known staircase identity and a confirmed served floor/building.')
+      }
+    }
+    // Physical footprint markers cannot substitute for floor-specific landings.
+    // Existing generic stair fixtures remain compatible; identified stairs must match.
+    if (connection.kind === 'stairs' && endpoints.some(l => l?.staircaseId)) {
+      const [from, to] = endpoints
+      if (from?.type !== 'staircase-landing' || to?.type !== 'staircase-landing'
+        || from.staircaseId !== to.staircaseId || from.floor === to.floor) {
+        errors.push('Identified stair travel must join distinct-floor landings of the same staircase.')
+      }
+    }
+
     const status: WrittenConnectionStatus = errors.length > 0
       ? 'invalid'
       : pendingReasons.length > 0 ? 'pending' : 'ready'
@@ -131,8 +201,8 @@ export function validateWrittenConnections(
 // Imported graph estimates, units and conflicting samples remain in schoolGraph.json
 // and the legacy SchoolEdge model; they are not confirmed navigation measurements.
 
-// Preserve the existing one-way prototype and wording. Source adjacency and
-// matching floors do not confirm its physical sequence or written instruction.
+// Retain the original record grouping for compatibility, not route lookup.
+// Source adjacency does not confirm physical travel or passage type.
 export const firstWrittenRoute = {
   from: 'w-301',
   to: 'w-302',
@@ -141,7 +211,7 @@ export const firstWrittenRoute = {
       id: 'w-301-to-w-302',
       from: 'w-301',
       to: 'w-302',
-      direction: 'Leave W-301 and follow the hallway to W-302 on the same floor. Enter W-302.',
+      direction: 'Proposed segment: W-301 → W-302. Verify the corridor path; passing W-302 does not mean entering it.',
       connectivityReviewed: false,
       instructionReviewed: false,
       sourceReference: 'schoolGraph.json: nodes 47 and 48',
@@ -150,10 +220,71 @@ export const firstWrittenRoute = {
   ] satisfies readonly WrittenConnection[],
 } as const
 
-export function findWrittenRoute(fromId: string, toId: string) {
-  return fromId === firstWrittenRoute.from && toId === firstWrittenRoute.to
-    ? firstWrittenRoute
-    : null
+// Legacy proposals plus map-derived hallway proposals. All remain pending
+// until their connectivity and instructions have been reviewed separately.
+export const writtenConnections: readonly WrittenConnection[] = [
+  ...firstWrittenRoute.connections,
+  {
+    id: 'w-302-to-w-303', from: 'w-302', to: 'w-303',
+    direction: 'Proposed segment: W-302 → W-303. Verify the corridor path and destination doorway.',
+    connectivityReviewed: false, instructionReviewed: false,
+    sourceReference: 'schoolGraph.json: nodes 48 and 49',
+    reviewNote: 'Listed graph adjacency only; physical travel, passage type and wording await confirmation.',
+  },
+  // Listed graph adjacency 55–58; both endpoints are confirmed on Level 2.
+  {
+    id: 'mill-to-robotics-room', from: 'mill', to: 'robotics-room',
+    direction: 'Proposed segment: Mill → Robotics Room. Verify the corridor path and destination doorway.',
+    connectivityReviewed: false, instructionReviewed: false,
+    sourceReference: 'schoolGraph.json: nodes 55 and 58',
+    reviewNote: 'Listed graph adjacency only; physical travel, passage type and wording await confirmation.',
+  },
+  {
+    id: 'robotics-room-to-mill', from: 'robotics-room', to: 'mill',
+    direction: 'Proposed segment: Robotics Room → Mill. Verify the corridor path and destination doorway.',
+    connectivityReviewed: false, instructionReviewed: false,
+    sourceReference: 'schoolGraph.json: nodes 58 and 55',
+    reviewNote: 'Listed graph adjacency only; physical travel, passage type and wording await confirmation.',
+  },
+  ...level3HallwayConnections,
+  ...level3ClassroomConnections,
+]
+
+export interface WrittenRouteOptions {
+  /** Explicit development preview only; pending records never become approved. */
+  allowProposed?: boolean
+  connections?: readonly WrittenConnection[]
+}
+
+export function findWrittenRoute(fromId: string, toId: string, options: WrittenRouteOptions = {}) {
+  if (!schoolLocations.some(({ id }) => id === fromId)
+    || !schoolLocations.some(({ id }) => id === toId) || fromId === toId) return null
+  const eligible = validateWrittenConnections(options.connections ?? writtenConnections).filter((result) => {
+    if (result.status === 'invalid' || (result.status === 'pending' && !options.allowProposed)) return false
+    const connection = result.connection
+    if (!connection.direction?.trim()) return false
+    const from = schoolLocations.find(({ id }) => id === connection.from)!
+    const to = schoolLocations.find(({ id }) => id === connection.to)!
+    // Unknown/unfinished floor transitions cannot masquerade as complete routes.
+    if (from.floor === undefined || to.floor === undefined) return false
+    if (from.floor !== to.floor && (result.status !== 'ready'
+      || (connection.kind !== 'stairs' && connection.kind !== 'ramp'))) return false
+    // Proposed segments need legacy adjacency or validated hallway/access evidence.
+    // mapPath never bypasses pending review in normal navigation.
+    return result.status === 'ready' || connection.mapPath !== undefined
+      || connection.assumedAccess !== undefined || schoolEdges.some((edge) =>
+      (edge.from === from.id && edge.to === to.id) || (edge.from === to.id && edge.to === from.id))
+  })
+  // Prefer a wholly approved route even when previewing proposed data.
+  const ready = eligible.filter(({ status }) => status === 'ready').map(({ connection }) => connection)
+  const route = findConnectionPath(fromId, toId, ready)
+    ?? (options.allowProposed ? findConnectionPath(fromId, toId, eligible.map(({ connection }) => connection)) : null)
+  if (!route) return null
+  return {
+    from: fromId, to: toId, path: route.path, connections: route.connections,
+    verification: route.connections.every((connection) => ready.includes(connection))
+      ? 'approved' as const : 'proposed' as const,
+  }
 }
 
 /** Match the existing stable ID whether selected or entered as a room number. */

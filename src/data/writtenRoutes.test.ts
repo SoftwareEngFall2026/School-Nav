@@ -30,8 +30,9 @@ const lowerLanding: SchoolLocation = {
   nodeNumber: 9003,
   displayName: 'Fixture lower landing',
   type: 'staircase-landing',
+  staircaseId: 'red-staircase',
   buildingId: 'main-school',
-  floor: 0,
+  floor: 1,
   isWaypoint: true,
 }
 
@@ -40,8 +41,9 @@ const upperLanding: SchoolLocation = {
   nodeNumber: 9004,
   displayName: 'Fixture upper landing',
   type: 'staircase-landing',
+  staircaseId: 'red-staircase',
   buildingId: 'main-school',
-  floor: 1,
+  floor: 2,
   isWaypoint: true,
 }
 
@@ -98,8 +100,8 @@ test('stairs retain the building and level of each waypoint endpoint', () => {
   assert.equal(stairsConnection.kind, 'stairs')
   assert.equal(lowerLanding.buildingId, 'main-school')
   assert.equal(upperLanding.buildingId, 'main-school')
-  assert.equal(lowerLanding.floor, 0)
-  assert.equal(upperLanding.floor, 1)
+  assert.equal(lowerLanding.floor, 1)
+  assert.equal(upperLanding.floor, 2)
   assert.equal(lowerLanding.isWaypoint, true)
   assert.equal(upperLanding.isWaypoint, true)
   assert.equal(Object.hasOwn(stairsConnection, 'floor'), false)
