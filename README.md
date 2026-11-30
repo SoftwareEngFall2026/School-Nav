@@ -41,9 +41,11 @@ waypoint endpoints and bounded geometry. Default navigation excludes pending
 connections. Internal waypoints are hidden from destination menus; the UI does
 not yet draw these paths or offer hallway endpoints as destinations.
 
-`level3ClassroomAccess.ts` associates all 43 positioned Level 3 destinations
-(the original 32 rooms, O-315–O-318, O-320–O-323, OSA/O-336, SLD/O-330 and the
-Learning Commons) with appropriate hallway junctions, using the user's
+`level3ClassroomAccess.ts` associates all 55 positioned Level 3 destinations
+(the original 32 rooms, W-310–W-314, O-314, O-315–O-318, O-320–O-325A, O-343, O-348,
+OSA/O-336, SLD/O-330,
+the Learning Commons, the High School Office and Middle School Languages) with
+appropriate hallway junctions, using the user's
 assumption that their doors open onto the green hallways. Later additions use
 the same nearest-corridor rule, mirroring the west-side Orange Pod assignments. Each association supplies separate exit and entry
 connections. These are conceptual links: no exact doorway position or straight
@@ -104,8 +106,33 @@ and a room-number alias. Internal rooms are not separate destinations. The
 repository has no boundary-polygon model, so the full outlines remain in the
 reference image/PDF. The representative points and outlines are not entrances;
 each area has one conceptual access link to the nearest Orange corridor junction.
-The Learning Commons has a representative position from its blue label and is
-the only access endpoint without a room number.
+The Learning Commons has a representative position from its blue label.
+Named offices, areas and the Learning Commons may receive access without a
+room number; classrooms still need one.
+
+Per the user, the **High School Office** is on Level 3 beside the Orange
+staircase (Bottom O → Top O) with Red/Math as its nearest pod. It is placed in
+the block east of that staircase (labelled "HS Maths" on the 2010 drawing) and
+joins the hallway east of the staircase; the exact office boundary still needs
+confirmation. **Middle School Languages** is one area for the MS Language
+rooms around the Yellow staircase, joined at the science corridor's east
+junction. **O-343** is Mrs. Jackson's (High School Counselor) office: the small
+room beside O-329, directly across the west Orange corridor from OSA, sharing
+OSA's corridor junction.
+
+**W-310–W-314** are the Middle School student support rooms: the outer row of
+five rooms north of the green science-ring corridor (outside the science pod,
+doors L7/D001–D005), numbered west to east. W-310 and W-311 are the Middle
+School SLD rooms, W-312 is the High School Tech Office, W-313 is Mr. Hosier's
+(Middle School Counselor) office and W-314 is the Head of Middle School Student
+Services' office. They join the top corridor at its nearest bend.
+
+Small rooms in the strips between the Orange corridor and its perimeter rows:
+**O-314** (Social Studies department room, beside O-311/O-312/O-313; O-312 is
+the other), **O-324** (English department room nearest O-327, which is the
+other) and **O-325A** (SLD testing room, just outside the SLD/O-330 outline).
+**O-348** is the small room below O-343, directly across the south corridor
+from O-325A. Every numbered Level 3 room now has a position and hallway access.
 
 Purple outlines identify the **Red**, **Orange** and **Yellow** staircases.
 Their physical footprint markers are `staircase` locations, separate from

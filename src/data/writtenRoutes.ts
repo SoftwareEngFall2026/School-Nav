@@ -44,6 +44,10 @@ export interface WrittenConnectionValidation {
   pendingReasons: string[]
 }
 
+// Named destinations that may lack a room number but can still receive
+// conceptual hallway access (e.g. Learning Commons, offices, multi-room areas).
+const namedWithoutRoomNumber: readonly SchoolLocation['type'][] = ['learning-commons', 'office', 'area']
+
 const writtenConnectionKinds: readonly NonNullable<WrittenConnection['kind']>[] = [
   'hallway', 'doorway', 'stairs', 'outdoor', 'ramp', 'entrance',
 ]
@@ -156,8 +160,7 @@ export function validateWrittenConnections(
       const room = locations.find(l => l.id === access?.roomId)
       const hallway = locations.find(l => l.id === access?.hallwayId)
       if (!access || access.basis !== 'user-authorized' || connection.kind !== 'doorway'
-        // Learning Commons is a named open area without a room number.
-        || !(room?.roomNumber || room?.type === 'learning-commons') || room.isWaypoint || room.floor !== 3
+        || !room || !(room.roomNumber || namedWithoutRoomNumber.includes(room.type)) || room.isWaypoint || room.floor !== 3
         || !room.mapReference?.roomIdentityConfirmed || !room.mapReference.position
         || room.mapReference.mapId !== 'level-3'
         || !hallway?.isWaypoint || hallway.type !== 'hallway' || hallway.floor !== room.floor

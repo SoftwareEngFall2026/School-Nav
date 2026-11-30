@@ -51,9 +51,14 @@ export function generateWalkingInstructions(connections: readonly WrittenConnect
     if (connection.assumedAccess) {
       const room = schoolLocations.find(l => l.id === connection.assumedAccess!.roomId)
       const name = room?.roomNumber ?? room?.displayName ?? 'the room'
-      steps.push(connection.from === room?.id
-        ? `Leave ${name} and enter the hallway.`
-        : `Continue along the hallway to ${name} and enter the room.`)
+      // A room in the middle of a route is a checkpoint at its door, not a stop.
+      if (connection.from === room?.id) {
+        steps.push(index === 0 ? `Leave ${name} and enter the hallway.` : `From ${name}, continue along the hallway.`)
+      } else {
+        steps.push(index === connections.length - 1
+          ? `Continue along the hallway to ${name} and enter the room.`
+          : `Continue along the hallway to ${name}; do not enter.`)
+      }
       notes.add('Room access is assumed. The starting direction in the hallway and the final approach to the doorway still need checking.')
       index++
       continue
