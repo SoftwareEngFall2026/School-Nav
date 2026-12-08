@@ -37,7 +37,7 @@ test('east Orange Pod rooms, OSA, SLD and Learning Commons join the proposed net
   }
   const directions = findDirections('learning-commons', 'w-301', preview)
   assert.ok(directions.status === 'found')
-  assert.match(directions.steps[0], /Leave Learning Commons/)
+  assert.match(directions.steps[0], /Leave the Learning Commons/)
   for (const [from, to, via] of [
     ['high-school-office', 'r-305', 'l3-stair-east'], ['middle-school-languages', 'w-302', 'l3-science-east'],
     ['o-343', 'osa-corner', 'l3-orange-sw'],
@@ -50,7 +50,7 @@ test('east Orange Pod rooms, OSA, SLD and Learning Commons join the proposed net
   }
   const office = findDirections('high-school-office', 'o-326', preview)
   assert.ok(office.status === 'found')
-  assert.match(office.steps[0], /Leave High School Office/)
+  assert.match(office.steps[0], /Leave the High School Office/)
   const osa = findDirections('osa-corner', 'o-326', preview)
   assert.ok(osa.status === 'found')
   assert.match(osa.steps[0], /Leave O-336/)
@@ -77,7 +77,7 @@ test('cross-pod journeys use the hallway network and appear as proposed directio
   const directions = findDirections('w-307a', 'o-326', preview)
   assert.ok(directions.status === 'found' && directions.verification === 'proposed')
   assert.match(directions.steps[0], /Leave W-307A/)
-  assert.match(directions.steps.at(-1)!, /O-326.*enter the room/)
+  assert.match(directions.steps.at(-1)!, /O-326 and go in/)
   assert.equal(directions.totalSeconds, undefined)
   assert.equal(findWrittenRoute('w-307a', 'o-326'), null)
   assert.equal(findWrittenRoute('w-307a', 'o-326', {
@@ -122,7 +122,7 @@ test('a room passed through mid-route is a checkpoint, not a destination to ente
   assert.ok(directions.status === 'found')
   assert.equal(directions.steps[0], 'Leave W-313 and enter the hallway.')
   const middle = directions.steps.slice(1, -1).join(' ')
-  assert.ok(!/enter the room/.test(middle), middle)
+  assert.ok(!/and go in/.test(middle), middle)
   assert.ok(!/^Leave /.test(directions.steps.slice(1).join('\n')))
 })
 

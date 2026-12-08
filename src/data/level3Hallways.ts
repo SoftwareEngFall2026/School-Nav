@@ -97,3 +97,12 @@ export const level3HallwayConnections: readonly WrittenConnection[] = segments.f
     reviewNote: 'Map-derived hallway continuity; permitted travel and wording await review. No classroom doors, stair descent, distances or timings are inferred.',
   }))
 })
+
+// Walking-direction landmarks for junctions where no numbered room opens.
+// Junctions with rooms are described by those room numbers instead.
+export const level3JunctionFeatures: Readonly<Record<string, string>> = {
+  'l3-science-red-entry': 'the Red Pod entrance',
+  'l3-stair-west': 'the Orange staircase',
+  'l3-stair-east': 'the High School Office',
+  'l3-orange-entry': 'the Orange Pod entrance',
+}
