@@ -27,12 +27,12 @@ function unavailableMessage(
       return 'Your starting point and destination are the same place.'
     case 'not-mapped': {
       const names = [from, to].filter(({ id }) => directions.locationIds.includes(id)).map(({ name }) => name)
-      return `${names.join(' and ')} ${names.length > 1 ? 'have' : 'has'} not been added to the map yet, so directions can't be generated.`
+      return `${names.join(' and ')} ${names.length > 1 ? "aren't" : "isn't"} on the map yet, so we can't give directions there.`
     }
     case 'no-route':
-      return `Navigation between ${from.name} and ${to.name} is not yet available through complete, reviewed connections.`
+      return `We don't have directions from ${from.name} to ${to.name} yet. Routes appear here once they've been checked on foot.`
     case 'unknown-location':
-      return 'We could not find one of those rooms. Check the room number, e.g. W-302.'
+      return "We couldn't find one of those rooms. Check the room number, for example W-302."
   }
 }
 
@@ -139,6 +139,17 @@ function App() {
   const toId = getLocationId(destination)
   const directions = findDirections(fromId, toId, { allowProposed: import.meta.env.DEV && previewProposed })
 
+  // Room number with its name, plus pod and level, so walkers can match signs.
+  function describePlace(id: string, fallback: string) {
+    const location = selectableLocations.find((candidate) => candidate.id === id)
+    if (!location) return { label: fallback, where: '' }
+    const pod = 'podId' in location ? podOptions.find(({ id: podId }) => podId === location.podId)?.displayName : undefined
+    const level = location.floor !== undefined ? `Level ${location.floor}` : undefined
+    return { label: getLocationLabel(location), where: [pod, level].filter(Boolean).join(', ') }
+  }
+  const start = describePlace(fromId, from)
+  const end = describePlace(toId, to)
+
   return (
     <main className="homepage">
       <header className="site-header">
@@ -158,7 +169,7 @@ function App() {
       <section className="navigation-panel" aria-labelledby="panel-title">
         <h2 id="panel-title">Plan your journey</h2>
         <p className="route-hint">
-          Supported navigation uses reviewed connections. Unreviewed journeys remain unavailable.
+          Directions are shown for routes that have been checked on foot.
         </p>
 
         <form
@@ -173,7 +184,7 @@ function App() {
                 setPreviewProposed(event.target.checked)
                 setSubmitted(false)
               }} />
-              Show proposed routes — unverified, for development testing only
+              Show proposed routes (not yet checked on foot; development only)
             </label>
           )}
           <LocationField
@@ -207,18 +218,27 @@ function App() {
         {submitted && (
           <div className="journey-summary" role="status">
             <h3>{directions.status === 'found'
-              ? directions.verification === 'proposed' ? 'Proposed route — NOT verified' : 'Your directions'
-              : 'Route unavailable'}</h3>
-            <p><strong>From:</strong> {from}</p>
-            <p><strong>To:</strong> {to}</p>
+              ? directions.verification === 'proposed' ? 'Suggested route (not yet checked)' : 'Your directions'
+              : 'No directions yet'}</h3>
+            <dl className="journey-places">
+              {([['From', start], ['To', end]] as const).map(([term, place]) => (
+                <div key={term}>
+                  <dt>{term}</dt>
+                  <dd>
+                    {place.label}
+                    {place.where && <span className="place-where">{place.where}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
             {directions.status === 'found' ? (
               <>
                 {directions.verification === 'proposed' && (
-                  <p>This is a graph-backed proposal, not confirmed navigation. Verify the corridor path,
-                    passage types and instructions before following it. Intermediate rooms are checkpoints,
-                    not instructions to enter classrooms.</p>
+                  <p className="route-warning">
+                    These directions were worked out from the floor plan and haven't been walked yet.
+                    Check the room numbers on doors as you go.
+                  </p>
                 )}
-                {directions.notes?.map(note => <p key={note}>{note}</p>)}
                 <ol className="direction-steps">
                   {directions.steps.map((step, index) => (
                     <li key={index}>{step}</li>
@@ -229,6 +249,14 @@ function App() {
                     <strong>Total walking time:</strong> about {formatSeconds(directions.totalSeconds)}
                     {directions.usesEstimate && ' (some legs are not timed yet, so this is an estimate)'}
                   </p>
+                )}
+                {directions.notes && directions.notes.length > 0 && (
+                  <div className="route-notes">
+                    <h4>Good to know</h4>
+                    <ul>
+                      {directions.notes.map((note) => <li key={note}>{note}</li>)}
+                    </ul>
+                  </div>
                 )}
               </>
             ) : (

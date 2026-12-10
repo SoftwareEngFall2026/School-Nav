@@ -19,7 +19,8 @@ test('W-301 to W-303 is an ordered proposal, unavailable as approved navigation'
   const result = findDirections('w-301', 'w-303', { allowProposed: true })
   assert.ok(result.status === 'found' && result.verification === 'proposed')
   assert.deepEqual(result.connectionIds, ['w-301-to-w-302', 'w-302-to-w-303'])
-  assert.deepEqual(result.steps, legacyW.map(c => c.direction))
+  // Untraced legacy segments name the next room; W-302 is passed, not entered.
+  assert.deepEqual(result.steps, ['Leave W-301, then walk to W-302, but do not go in.', 'Walk to W-303 and go in.'])
   assert.equal(result.totalSeconds, undefined)
   assert.ok(result.steps.every(step => !step.includes('Enter W-302')))
 })
@@ -160,10 +161,10 @@ function hallway(points: [number, number][], overrides: Partial<WrittenConnectio
 test('screen-coordinate turns use pixel aspect ratio and reverse left/right correctly', () => {
   const points: [number, number][] = [[100, 100], [300, 100], [300, 300]]
   assert.deepEqual(generateWalkingInstructions([hallway(points)]).steps, [
-    'Continue along the hallway.', 'Turn right and continue along the hallway.',
+    'Continue along the hallway.', 'At the next corner, turn right.',
   ])
   assert.deepEqual(generateWalkingInstructions([hallway([...points].reverse())]).steps, [
-    'Continue along the hallway.', 'Turn left and continue along the hallway.',
+    'Continue along the hallway.', 'At the next corner, turn left.',
   ])
   // 26.6 degrees in pixels, although normalized coordinates would exceed 30.
   assert.deepEqual(generateWalkingInstructions([hallway([[100, 100], [200, 100], [300, 150]])]).steps,
@@ -188,7 +189,7 @@ test('sharp changes and U-turns remain explicit actions', () => {
 test('missing or discontinuous walking paths never acquire guessed turns', () => {
   const missing = generateWalkingInstructions([hallway([], { mapPath: undefined })])
   assert.deepEqual(missing.steps, ['Continue along the hallway.'])
-  assert.match(missing.notes[0], /coordinates are missing/)
+  assert.match(missing.notes[0], /no traced hallway/)
   const gap = generateWalkingInstructions([
     hallway([[100, 100], [200, 100]], { from: 'a', to: 'b' }),
     hallway([[400, 400], [400, 500]], { from: 'b', to: 'c' }),
@@ -213,19 +214,18 @@ test('natural W-307A to O-326 instructions preserve the selected route and suppo
   assert.deepEqual(result.connectionIds, route.connections.map(c => c.id))
   assert.deepEqual(route, before)
   assert.deepEqual(result.steps, [
-    'Leave W-307A and enter the hallway.',
-    'Continue along the hallway.',
-    'Turn left and continue along the hallway.',
-    'Turn right and continue along the hallway.',
-    'Turn right and continue along the hallway.',
+    'Leave W-307A and follow the hallway toward W-303 and W-304.',
+    'When you reach W-303 and W-304, turn left.',
+    'When you reach W-302, turn right.',
+    'When you reach the Orange staircase, turn right.',
     'Follow the hallway around the Orange staircase.',
     'Enter Orange Pod.',
-    'Turn right and continue along the hallway.',
-    'Turn left and continue along the hallway.',
-    'Continue along the hallway to O-326 and enter the room.',
+    'When you reach O-303 and O-304, turn right.',
+    'When you reach O-325A and O-328, turn left.',
+    'Continue along the hallway to O-326 and go in.',
   ])
   assert.ok(!result.steps.some(s => /bend|junction|l3-|southwest|southeast/.test(s)))
-  assert.match(result.notes![0], /starting direction.*doorway/)
+  assert.match(result.notes![0], /door faces/)
   assert.ok(!result.steps.some(s => /Red staircase|Learning Commons/.test(s)))
   assert.ok(result.steps.length < route.connections.reduce((count, c) => count + (c.mapPath?.points.length ?? 1), 0))
 })
@@ -234,7 +234,7 @@ test('reverse journeys recompute turns and reverse pod entrance wording', () => 
   const forward = findDirections('w-307a', 'o-326', { allowProposed: true })
   const reverse = findDirections('o-326', 'w-307a', { allowProposed: true })
   assert.ok(forward.status === 'found' && reverse.status === 'found')
-  assert.equal(reverse.steps[0], 'Leave O-326 and enter the hallway.')
+  assert.equal(reverse.steps[0], 'Leave O-326 and follow the hallway toward O-316 and O-317.')
   assert.ok(reverse.steps.includes('Leave Orange Pod.'))
   assert.ok(!reverse.steps.includes('Enter Orange Pod.'))
   assert.notDeepEqual(reverse.steps, [...forward.steps].reverse())
@@ -246,9 +246,27 @@ test('room access coordinates never determine an initial turn or a doorway side'
   assert.ok(sameHall.status === 'found')
   assert.deepEqual(sameHall.steps, [
     'Leave O-326 and enter the hallway.',
-    'Continue along the hallway to O-327 and enter the room.',
+    'Continue along the hallway to O-327 and go in.',
   ])
   const scienceOnly = findDirections('w-307a', 'w-303', { allowProposed: true })
   assert.ok(scienceOnly.status === 'found')
   assert.ok(!scienceOnly.steps.some(s => /staircase|Orange Pod/.test(s)))
+})
+
+test('turns and headings name rooms at the junction, never the start or destination', () => {
+  const result = findDirections('w-303', 'w-306', { allowProposed: true })
+  assert.ok(result.status === 'found')
+  // W-306 shares the far junction but is the destination, so other rooms there are named.
+  assert.equal(result.steps[0], 'Leave W-303 and follow the hallway toward W-307 and W-307A.')
+  const junctionFree = findDirections('high-school-office', 'w-310', { allowProposed: true })
+  assert.ok(junctionFree.status === 'found')
+  assert.match(junctionFree.steps[0], /^Leave the High School Office and follow the hallway toward the Orange staircase\.$/)
+  // The staircase is not named twice in a row.
+  assert.ok(!junctionFree.steps.some(s => /When you reach the Orange staircase/.test(s)))
+  assert.ok(junctionFree.steps.includes('Then turn left.'))
+})
+
+test('synthetic hallways without known junctions keep generic turn wording', () => {
+  const steps = generateWalkingInstructions([hallway([[100, 100], [300, 100], [300, 300]])]).steps
+  assert.deepEqual(steps, ['Continue along the hallway.', 'At the next corner, turn right.'])
 })
